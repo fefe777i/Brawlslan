@@ -50,12 +50,23 @@ button:disabled{background:#8890a8}
 #res .row{animation:in .5s .25s both}#res button{font-size:20px;padding:12px 30px}
 #menu:not(.home) #play,#menu:not(.home) #info{display:none}
 #menu.pass-tab #info{display:inline}
+#msg:empty{visibility:hidden}
+#logo{display:none;position:fixed;top:48px;left:0;right:0;text-align:center;font:900 italic 36px sans-serif;letter-spacing:2px;color:#ffe14d;pointer-events:none;text-shadow:0 3px 0 #c2410c,0 6px 0 #000,0 0 18px #fff8}
+.home #logo{display:block;animation:in .6s both}
+#menu .pill{background:linear-gradient(#27376fee,#0b1030ee);border:2px solid #000;box-shadow:inset 0 2px #fff3}
+#menu #side button{width:112px;height:62px;font-size:16px;color:#fff;border:3px solid #000;position:relative;box-shadow:inset 0 3px #fff6,0 5px 0 #0007;text-shadow:0 2px #000}
+#menu #tabH{background:linear-gradient(#35c8ff,#1666d8)}#menu #tabP{background:linear-gradient(#d36bff,#6a22c9)}#menu #gift{background:linear-gradient(#6dff8a,#15994a)}
+#menu #gift:disabled{filter:grayscale(.8)}
+.dotn:after{content:'!';position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:22px;border-radius:50%;background:#ff2d3f;border:2px solid #fff;animation:pulse .5s infinite alternate}
+#menu.home #play{position:relative;overflow:hidden;border:4px solid #000;font:900 italic 32px sans-serif;color:#fff;text-shadow:0 3px 0 #000;box-shadow:0 0 28px #ffcb2e}
+#play:after{content:'';position:absolute;top:-20px;bottom:-20px;width:30px;background:#fff9;transform:skewX(-25deg);animation:shine 2s infinite}
+@keyframes shine{0%{left:-40%}60%,100%{left:130%}}
 </style></head><body>
 <div id="hud"></div><div class="stick" id="s0"><i></i></div><div class="stick" id="s1"><i></i></div>
 <div class="stick fix" id="ja"><i>АТАКА</i></div><div class="stick fix" id="ju"><i>УЛЬТА</i></div>
 <button id="quit">Вийти</button>
-<div id="menu"><div class="row"><button id="back">◀ Назад</button><span class="pill" id="msg">Brawlslan</span><span class="pill" id="stats"></span></div>
-<div id="mid"><div id="side"><button id="tabH">👥 Бійці</button><button id="tabP">🎟 Пас</button></div><div id="body"></div></div>
+<div id="menu"><div class="row"><button id="back">◀ Назад</button><span class="pill" id="msg"></span><span class="pill" id="stats"></span></div>
+<div id="logo">BRAWLSLAN</div><div id="mid"><div id="side"><button id="tabH">👥 Бійці</button><button id="tabP">🎟 Пас</button><button id="gift">🎁 Подарунок</button></div><div id="body"></div></div>
 <div class="row"><span class="pill" id="info"></span><button id="play">ГРАТИ</button></div></div>
 <div id="res"><h1 id="rtitle"></h1><div class="row" id="rinfo"></div><div class="row"><button id="rmenu">Меню</button><button id="ragain">Грати ще</button></div></div>
 <script src="three.min.js"></script>
@@ -104,25 +115,41 @@ function menu(){
    btn(col.lastChild,t<=save.got?'✅':t<=tier&&t===save.got+1?'Забрати':'🔒',t!==save.got+1||t>tier,()=>{save.coins+=prize;save.got=t})}
   $('body').scrollLeft=max(0,save.got*118-118)}
  $('info').textContent=tab==='P'?`Рівень ${tier}/20 · XP ${tier<20?save.xp%100:100}/100`:`${HEROES[save.sel].n} · рів.${lvl(save.sel)}`;
- if(tab==='M')showHome()}
+ const next=HEROES.find(h=>h.need>save.cups),today=new Date().toDateString();
+ if(tab==='M'){if(next)$('info').textContent+=` · ще ${next.need-save.cups}🏆 до «${next.n}»`;showHome()}
+ $('gift').disabled=save.gift===today;
+ $('gift').className=save.gift===today?'':'dotn';
+ $('tabP').className=save.got<tier?'dotn':'';
+ $('tabH').className=HEROES.some((h,i)=>save.cups>=h.need&&lvl(i)<10&&save.coins>=lvl(i)*50)?'dotn':''}
+$('gift').onclick=()=>{save.gift=new Date().toDateString();save.coins+=100;store();menu();$('msg').textContent='🎁 +100 🪙';flakes($('menu'),20,['🪙'])}
 $('tabH').onclick=()=>{tab='H';menu()};$('tabP').onclick=()=>{tab='P';menu()};$('back').onclick=()=>{tab='M';menu()};
 
+const GRAD=new T.DataTexture(new Uint8Array([110,110,110,255,190,190,190,255,255,255,255,255]),3,1);GRAD.needsUpdate=true;
+const INK=new T.MeshBasicMaterial({color:0x0a0a14,side:T.BackSide});
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(min(devicePixelRatio,2));document.body.prepend(R.domElement);
 const scene=new T.Scene();scene.background=new T.Color(0x23305c);
 const cam=new T.PerspectiveCamera(50,1,.1,200);
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=resize;resize();
-scene.add(new T.HemisphereLight(0xffffff,0x556644,.9));
+scene.add(new T.HemisphereLight(0xffffff,0x556644,.55));
 const sun=new T.DirectionalLight(0xffffff,.6);sun.position.set(5,12,7);scene.add(sun);
-function mesh(g,c,x,y,z,parent=scene){const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);parent.add(m);return m}
+function mesh(g,c,x,y,z,parent=scene){const m=new T.Mesh(g,new T.MeshToonMaterial({color:c,gradientMap:GRAD}));m.castShadow=m.receiveShadow=true;m.position.set(x,y,z);parent.add(m);return m}
 const box=(w,h,d)=>new T.BoxGeometry(w,h,d),ball=r=>new T.SphereGeometry(r,12,10);
 function flat(g,c,op){const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,side:2,depthWrite:false}));scene.add(m);return m}
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28});sun.shadow.camera.updateProjectionMatrix();sun.intensity=.5;
+function canvasTex(n,draw,rep=1){const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;return t}
+const grass=canvasTex(256,x=>{for(let i=0;i<4;i++){x.fillStyle=(i%3?'#e0b870':'#d4a95e');x.fillRect(i%2*128,floor(i/2)*128,128,128)}
+ for(let i=0;i<900;i++){x.fillStyle=random()<.5?'#c2934c66':'#f4d79a88';x.fillRect(random()*256,random()*256,3,3)}},8);
+const brick=canvasTex(128,x=>{x.fillStyle='#6b2c22';x.fillRect(0,0,128,128);
+ for(let r=0;r<4;r++)for(let k=-1;k<3;k++){const a=k*64+r%2*32;x.fillStyle=['#c8603f','#b9533a','#d46d45'][(r+k+3)%3];x.fillRect(a+3,r*32+3,58,26);x.fillStyle='#fff3';x.fillRect(a+3,r*32+3,58,5)}});
 const H=20,walls=[],bushes=[];
-mesh(box(40,1,40),0xd9b26f,0,-.5,0);
-function wall(x,z,w,d){mesh(box(w,1.6,d),0xa8543a,x,.8,z);walls.push({x,z,w:w/2,d:d/2})}
+mesh(box(40,1,40),0xffffff,0,-.5,0).material.map=grass;mesh(box(70,1,70),0x3f7d4a,0,-.7,0);
+function wall(x,z,w,d){for(let i=0;i<w;i++)for(let j=0;j<d;j++){const a=x-w/2+i+.5,b=z-d/2+j+.5;mesh(box(.98,1.4,.98),0xffffff,a,.7,b).material.map=brick;mesh(box(1.04,.22,1.04),0xe8a86a,a,1.5,b)}walls.push({x,z,w:w/2,d:d/2})}
 wall(0,-20.5,42,1);wall(0,20.5,42,1);wall(-20.5,0,1,40);wall(20.5,0,1,40);wall(0,0,3,3);
 for(const[x,z,w,d]of[[8,8,5,2],[9,-7,2,5],[3,13,2,3],[14,1,3,2]]){wall(x,z,w,d);wall(-x,-z,w,d)}
 for(const[x,z]of[[5,0],[12,12],[2,-9],[15,-13]])for(const s of[1,-1])for(let i=0;i<9;i++){
- const bx=s*x+i%3*1.1-1.1,bz=s*z+floor(i/3)*1.1-1.1;mesh(ball(.75),0x3f9b45,bx,.4,bz);bushes.push({x:bx,z:bz})}
+ const bx=s*x+i%3*1.1-1.1,bz=s*z+floor(i/3)*1.1-1.1;for(let k=0;k<7;k++){const a=k*.9,r=k?.38:0,m=mesh(new T.ConeGeometry(.3,1.1+(k*7%3)*.2,5),[0x2f9e44,0x43b85a,0x57cc63][k%3],bx+cos(a)*r,.55,bz+sin(a)*r);m.rotation.set(sin(a)*.25,0,-cos(a)*.25)}bushes.push({x:bx,z:bz})}
 const blocked=(x,z,r)=>walls.some(w=>Math.abs(x-w.x)<w.w+r&&Math.abs(z-w.z)<w.d+r);
 const inBush=p=>bushes.some(b=>hypot(p.x-b.x,p.z-b.z)<.9);
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),ang=(a,b)=>atan2(b.x-a.x,b.z-a.z);
@@ -160,6 +187,55 @@ function tickParts(dt){shake=max(0,shake-dt*2);
   if(q.grow)q.m.scale.setScalar(.2+q.grow*(1-max(0,q.life)/q.max));
   q.m.material.opacity=max(0,q.life/q.max);if(q.life<=0){drop(q);parts.splice(i,1)}}}
 
+// unique texture and model for every fighter
+function tex(i){
+ const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+ x.fillStyle='#'+HEROES[i].c.toString(16).padStart(6,'0');x.fillRect(0,0,64,64);
+ x.fillStyle=x.strokeStyle=['#fff','#5a2d0c','#ffd84d','#fff','#111','#ffd000','#fff','#3d5a2a'][i];x.lineWidth=4;
+ for(let k=0;k<8;k++){const a=k*8+4,b=(k*23)%64;
+  if(i===0&&k<3)x.fillRect(0,k*22+8,64,6);
+  if(i===1){x.fillRect(0,k*16,64,2);x.fillRect(a*2%64,0,2,64)}
+  if(i===2){x.beginPath();x.moveTo(k*16-64,64);x.lineTo(k*16,0);x.stroke()}
+  if(i===3&&k<4){x.fillRect(k*16+2,28,12,4);x.fillRect(k*16+6,24,4,12)}
+  if(i===4){x.globalAlpha=.5;x.fillRect(a,0,3,64)}
+  if(i===5){x.beginPath();x.moveTo(k*8,64);x.lineTo(a,30+k%3*9);x.lineTo(k*8+8,64);x.fill()}
+  if(i===6){x.font='14px serif';x.fillText('❄',a,b+10)}
+  if(i===7){x.beginPath();x.arc(a,b,7,0,7);x.fill()}}
+ return new T.CanvasTexture(c)}
+function model(i){
+ const g=new T.Group(),c=HEROES[i].c,dark=0x222833,skin=[0xffd3a8,0xc98e65,0xf1c27d,0x9fe0b0,0x8d8fa8,0xffb08a,0xdff6ff,0xd9a066][i];
+ const add=(geo,col,x,y,z)=>mesh(geo,col,x,y,z,g),cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,12),cone=(r,h,n=12)=>new T.ConeGeometry(r,h,n);
+ const w=[.5,.8,.38,.5,.42,.55,.6,.65][i];
+ add(cyl(w*.8,w,.9),0xffffff,0,.75,0).material.map=tex(i);
+ for(const s of[-1,1]){add(box(.24,.35,.34),dark,s*.22,.17,0);add(ball(i===1?.34:.18),i===1?c:skin,s*(w+.1),.85,.15);
+  add(ball(.14),0xffffff,s*.18,1.65,.4);add(ball(.075),0x111111,s*.17,1.64,.52);add(box(.24,.06,.08),dark,s*.19,1.84,.47).rotation.z=s*.3;
+  add(ball(.23),c,s*w*.85,1.14,0);add(box(.3,.14,.44),c,s*.22,.07,.05)}
+ add(cyl(w*.99,w*1.02,.14),dark,0,.46,0);add(box(.2,.16,.08),0xffd23f,0,.46,w);add(box(.22,.06,.06),0x5a2020,0,1.41,.49);
+ add(ball(.5),skin,0,1.55,0);
+ if(i===0){add(cyl(.52,.52,.2),c,0,1.95,0);add(box(.5,.06,.4),c,0,1.9,.55);for(const s of[-1,1])add(box(.16,.2,.6),dark,s*.62,.85,.5)}
+ if(i===1){add(new T.SphereGeometry(.56,12,8,0,6.3,0,1.3),0x777f8c,0,1.65,0);add(box(.7,.18,.15),0x5a2d0c,0,1.3,.46)}
+ if(i===2){add(cyl(.9,.9,.07),c,0,1.92,0);add(cone(.4,.6),c,0,2.2,0);add(box(.13,.13,1.7),dark,.55,.9,.6)}
+ if(i===3){add(box(.55,.3,.4),0xffffff,0,2.05,0);add(box(.25,.07,.02),0xff3344,0,2.05,.21);add(box(.07,.22,.02),0xff3344,0,2.05,.22);
+  add(box(.6,.6,.3),0xffffff,0,.9,-.55);add(cyl(.1,.1,.8),0x7dffd0,.62,.85,.45).rotation.x=1.57}
+ if(i===4){add(cone(.62,.8),dark,0,2.32,-.1);add(box(.9,1.1,.08),dark,0,.8,-.55).rotation.x=.25;for(const s of[-1,1])add(box(.06,.14,.8),0xd8e0ee,s*.6,.8,.6)}
+ if(i===5){for(let k=-2;k<3;k++)add(cone(.17,.65-Math.abs(k)*.12),k%2?0xffd000:0xff5500,k*.19,2.15,0).rotation.z=-k*.25;
+  add(cyl(.22,.22,.8),0xcc2222,0,.95,-.6);add(box(.2,.2,.8),dark,.65,.85,.45)}
+ if(i===6){for(const s of[-1,1])add(cone(.22,.7,5),0xbff3ff,s*.6,1.35,0).rotation.z=-s*.5;for(let k=-1;k<2;k++)add(cone(.1,.45,4),0xffffff,k*.25,2.15,0);
+  add(cyl(.05,.05,1.6),0x6a5a9a,.8,1,.2);add(new T.OctahedronGeometry(.22),0x66ddff,.8,1.9,.2)}
+ if(i===7){add(new T.SphereGeometry(.55,12,8,0,6.3,0,1.5),0xffcc22,0,1.68,0);add(cyl(.28,.22,1),dark,.55,.95,.45).rotation.x=1.57;
+  add(ball(.35),0x111111,0,1,-.65);add(ball(.08),0xff7700,0,1.4,-.7)}
+ for(const m of[...g.children]){m.geometry.computeBoundingSphere();if(m.geometry.boundingSphere.radius<.2)continue;
+  const o=new T.Mesh(m.geometry,INK);o.scale.setScalar(1.08);m.add(o)}
+ return g}
+function label(u){
+ const key=ceil(u.hp)+'|'+floor(u.ammo*5);if(key===u.key)return;u.key=key;
+ const x=u.cv.getContext('2d');x.clearRect(0,0,192,64);
+ x.fillStyle='#000';x.fillRect(14,4,164,32);
+ x.fillStyle=u.bot?'#e8343f':'#2fbf3f';x.fillRect(18,8,156*max(0,u.hp/u.full),24);
+ x.font='bold 24px sans-serif';x.textAlign='center';x.lineWidth=5;x.strokeStyle='#000';x.fillStyle='#fff';
+ x.strokeText(max(0,ceil(u.hp)),96,29);x.fillText(max(0,ceil(u.hp)),96,29);
+ if(!u.bot)for(let k=0;k<3;k++){x.fillStyle='#000';x.fillRect(14+k*56,40,52,16);x.fillStyle=u.ammo>=k+1?'#ff9a1f':'#8a5a30';x.fillRect(17+k*56,43,46*min(1,max(0,u.ammo-k)),10)}
+ u.bar.material.map.needsUpdate=true}
 function spawn(i,x,z,bot,k){
  const h=HEROES[i],g=model(i);scene.add(g);
  const cv=document.createElement('canvas');cv.width=192;cv.height=64;
@@ -169,7 +245,7 @@ function spawn(i,x,z,bot,k){
  g.position.set(x,0,z);units.push(u);label(u);return u}
 
 // home screen and card portraits
-const home=new T.Scene();home.background=new T.Color(0x3f8fe0);
+const home=new T.Scene();home.background=canvasTex(512,x=>{const g=x.createRadialGradient(256,256,20,256,256,360);g.addColorStop(0,'#8fe3ff');g.addColorStop(1,'#1b2a8a');x.fillStyle=g;x.fillRect(0,0,512,512);x.fillStyle='#ffffff18';for(let i=0;i<16;i+=2){x.beginPath();x.moveTo(256,256);x.arc(256,256,400,i*.393,(i+1)*.393);x.fill()}});
 home.add(new T.HemisphereLight(0xffffff,0x667799,1));
 mesh(new T.CylinderGeometry(2.2,2.6,.3,32),0xeef6ff,0,-.2,0,home);
 const hcam=new T.PerspectiveCamera(40,1,.1,50);hcam.position.set(0,2,6.5);hcam.lookAt(0,1.2,0);
