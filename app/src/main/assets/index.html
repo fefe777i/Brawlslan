@@ -25,6 +25,7 @@ button:disabled{background:#8890a8}
 .card.on{border-color:#ffcb2e}.card img{width:100%;height:90px;object-fit:contain;border-radius:6px}
 .pass .card{flex:0 0 130px;padding:14px 6px;background:#8a3fd1}.big{font-size:38px}
 #play{font-size:28px;padding:14px 46px}
+.inmenu #hud,.inmenu .act,.inmenu .stick,.inmenu #auto,.inmenu #quit{display:none!important}
 </style></head><body>
 <div id="hud"></div><div class="stick" id="s0"><i></i></div><div class="stick" id="s1"><i></i></div>
 <button class="act" id="atk">АТАКА</button><button class="act" id="sup">УЛЬТА</button>
@@ -56,6 +57,7 @@ let tab='M';
 function el(html){const d=document.createElement('div');d.className='card';d.innerHTML=html;$('body').append(d);return d}
 function btn(parent,text,off,fn){const b=document.createElement('button');b.textContent=text;b.disabled=off;b.onclick=e=>{e.stopPropagation();fn();store();menu()};parent.append(b)}
 function menu(){
+ document.body.classList.add('inmenu');sticks.forEach(s=>{s.id=null;s.dx=s.dy=0;s.el.style.display='none'});
  $('menu').style.display='flex';$('menu').className=tab==='M'?'home':'';
  $('body').innerHTML='';$('body').className=tab==='P'?'pass':'';
  $('stats').textContent=`🏆 ${save.cups}   🪙 ${save.coins}`;
@@ -134,7 +136,7 @@ function model(i){
  if(i===2){add(cyl(.9,.9,.07),c,0,1.92,0);add(cone(.4,.6),c,0,2.2,0);add(box(.13,.13,1.7),dark,.55,.9,.6)}
  if(i===3){add(box(.55,.3,.4),0xffffff,0,2.05,0);add(box(.25,.07,.02),0xff3344,0,2.05,.21);add(box(.07,.22,.02),0xff3344,0,2.05,.22);
   add(box(.6,.6,.3),0xffffff,0,.9,-.55);add(cyl(.1,.1,.8),0x7dffd0,.62,.85,.45).rotation.x=1.57}
- if(i===4){add(cone(.62,.8),dark,0,2.05,-.1);add(box(.9,1.1,.08),dark,0,.8,-.55).rotation.x=.25;for(const s of[-1,1])add(box(.06,.14,.8),0xd8e0ee,s*.6,.8,.6)}
+ if(i===4){add(cone(.62,.8),dark,0,2.32,-.1);add(box(.9,1.1,.08),dark,0,.8,-.55).rotation.x=.25;for(const s of[-1,1])add(box(.06,.14,.8),0xd8e0ee,s*.6,.8,.6)}
  if(i===5){for(let k=-2;k<3;k++)add(cone(.17,.65-Math.abs(k)*.12),k%2?0xffd000:0xff5500,k*.19,2.15,0).rotation.z=-k*.25;
   add(cyl(.22,.22,.8),0xcc2222,0,.95,-.6);add(box(.2,.2,.8),dark,.65,.85,.45)}
  if(i===6){for(const s of[-1,1])add(cone(.22,.7,5),0xbff3ff,s*.6,1.35,0).rotation.z=-s*.5;for(let k=-1;k<2;k++)add(cone(.1,.45,4),0xffffff,k*.25,2.15,0);
@@ -178,7 +180,7 @@ function start(){
  me=spawn(save.sel,0,16,false,power(save.sel));
  const bk=1+min(.5,save.cups/600);
  [[-16,16],[16,16],[-16,-16],[16,-16],[0,-16]].forEach(([x,z])=>spawn(random()*8|0,x,z,true,bk));
- $('menu').style.display='none';run=true}
+ $('menu').style.display='none';document.body.classList.remove('inmenu');run=true}
 $('play').onclick=start;
 
 function shot(u,a,dmg,range,o={}){
