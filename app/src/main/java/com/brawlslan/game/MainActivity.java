@@ -11,6 +11,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         WebView w = new WebView(this);
         w.getSettings().setJavaScriptEnabled(true);
+        w.getSettings().setDomStorageEnabled(true);
         w.getSettings().setAllowFileAccess(true);
         setContentView(w);
         w.loadUrl("file:///android_asset/index.html");
